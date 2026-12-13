@@ -1,4 +1,5 @@
 import * as ctl from './control.js';
+import { AudioPlayer } from './audio.js';
 import { VideoPlayer } from './decoder.js';
 import { KEYCODE, androidKeycode, metaState } from './keymap.js';
 
@@ -66,6 +67,19 @@ alink.onSession(({ width, height }) => {
   fitCanvas();
 });
 alink.onPacket((p) => player.push(p));
+const audio = new AudioPlayer();
+const muteBtn = document.querySelector('button[data-action="mute"]');
+alink.onAudioCodec((codec) => {
+  if (codec !== 'opus') console.warn('Unexpected audio codec', codec);
+});
+alink.onAudio((p) => {
+  if (!ended) audio.push(p);
+});
+alink.onAudioDisabled((reason) => {
+  muteBtn.disabled = true;
+  muteBtn.title = `No sound: ${reason}`;
+});
+
 alink.onClipboard((text) => {
   lastSyncedClipboard = text; // main process already copied it to the PC clipboard
 });
@@ -73,6 +87,7 @@ alink.onClosed((message) => {
   ended = true;
   const wasShowing = player.framesShown > 0;
   player.close();
+  audio.close();
   const headline = wasShowing ? 'Lost the connection to the phone.' : 'Couldn’t connect to the phone.';
   const hint = wasShowing ? '' : '\n\nCheck that it’s unlocked, on the same Wi-Fi, and Wireless debugging is still on.';
   showStatus(message ? `${headline}\n\n${message}${hint}` : 'The phone disconnected.', { error: true });
@@ -254,6 +269,13 @@ document.getElementById('toolbar').addEventListener('click', async (e) => {
       break;
     case 'home': key(KEYCODE.HOME); break;
     case 'recents': key(KEYCODE.APP_SWITCH); break;
+    case 'mute': {
+      const muted = btn.getAttribute('aria-pressed') !== 'true';
+      audio.setMuted(muted);
+      btn.setAttribute('aria-pressed', String(muted));
+      btn.title = muted ? 'Unmute phone sound' : 'Mute phone sound on this PC';
+      break;
+    }
     case 'notifications': send(ctl.simple(ctl.MSG.EXPAND_NOTIFICATION_PANEL)); break;
     case 'rotate': send(ctl.simple(ctl.MSG.ROTATE_DEVICE)); break;
     case 'screen-off':

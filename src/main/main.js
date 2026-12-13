@@ -60,7 +60,7 @@ ipcMain.handle('adb:status', () => ({
 ipcMain.handle('adb:download', async () => adb.downloadAdb(app.getPath('userData')));
 
 ipcMain.handle('devices:list', async () => {
-  const [devices, mdns] = await Promise.all([adb.listDevices(), adb.mdnsServices().catch(() => [])]);
+  const [devices, mdns] = await Promise.all([adb.listDevices(new Set(mirrors.keys())), adb.mdnsServices().catch(() => [])]);
   for (const d of devices) d.mirroring = Boolean(mirrors.get(d.serial) && !mirrors.get(d.serial).session.closed);
   return { devices, nearby: mdns.filter((s) => s.type === 'connect') };
 });
@@ -114,10 +114,17 @@ ipcMain.handle('pair:qr-cancel', () => qrPairing?.cancel());
 /** After `adb pair`, wait for the phone's connect service (same guid) and connect to it. */
 async function autoConnectAfterPair(pairOutput) {
   const guid = /guid=([^\]\s]+)/.exec(pairOutput)?.[1];
-  const deadline = Date.now() + 20_000;
+  const started = Date.now();
+  const deadline = started + 20_000;
   while (Date.now() < deadline) {
     const devices = await adb.listDevices().catch(() => []);
     if (guid && devices.some((d) => d.serial.startsWith(guid) && d.state === 'device')) return;
+    // adb usually connects to a freshly paired phone by itself within a few seconds;
+    // connecting ourselves before that would leave the phone listed twice.
+    if (Date.now() - started < 6000) {
+      await new Promise((r) => setTimeout(r, 1000));
+      continue;
+    }
     const services = await adb.mdnsServices().catch(() => []);
     const svc = services.find((s) => s.type === 'connect' && (!guid || s.name === guid));
     if (svc) {
@@ -158,7 +165,12 @@ function openMirror(serial, label) {
     backgroundColor: '#000000',
     autoHideMenuBar: true,
     useContentSize: true,
-    webPreferences: secureWebPrefs('device.cjs'),
+    webPreferences: {
+      ...secureWebPrefs('device.cjs'),
+      // Keep full speed while you work in other windows: that's the whole point.
+      backgroundThrottling: false,
+      autoplayPolicy: 'no-user-gesture-required',
+    },
   });
   const wcId = win.webContents.id;
   const session = new DeviceSession(serial, SERVER_FILE);
@@ -179,6 +191,9 @@ function openMirror(serial, label) {
     fitWindowToScreen(win, s.width, s.height);
   });
   session.on('packet', (p) => send('dev:packet', { config: p.config, keyFrame: p.keyFrame, pts: Number(p.pts), data: p.data }));
+  session.on('audio-codec', (codec) => send('dev:audio-codec', codec));
+  session.on('audio-packet', (p) => send('dev:audio', { config: p.config, pts: Number(p.pts), data: p.data }));
+  session.on('audio-disabled', (reason) => send('dev:audio-disabled', reason));
   session.on('clipboard', (text) => {
     clipboard.writeText(text);
     send('dev:clipboard', text);

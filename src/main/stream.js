@@ -20,6 +20,13 @@ export const CODECS = {
   0x00767039: 'vp9',
 };
 
+export const AUDIO_CODECS = {
+  0x6f707573: 'opus',
+  0x00616163: 'aac',
+  0x666c6163: 'flac',
+  0x00726177: 'raw',
+};
+
 /** Accumulates socket chunks and hands out exact-length reads. */
 class ByteQueue {
   constructor() {
@@ -130,6 +137,59 @@ export class VideoStreamParser {
         this.state = 'header';
         // Copy so the payload does not pin a larger socket buffer while in flight to the window.
         this.h.onPacket({ config, keyFrame, pts, data: Buffer.from(b) });
+      } else {
+        return;
+      }
+    }
+  }
+}
+
+/**
+ * Audio socket: codec id u32 (0 = the phone could not capture audio, 1 = error), then media
+ * packets with the same 12-byte header as video (no session packets).
+ */
+export class AudioStreamParser {
+  /**
+   * @param {object} handlers
+   * @param {(codec:string)=>void} handlers.onCodec
+   * @param {(p:{config:boolean,pts:bigint,data:Buffer})=>void} handlers.onPacket
+   * @param {(reason:string)=>void} handlers.onDisabled
+   */
+  constructor(handlers) {
+    this.h = handlers;
+    this.q = new ByteQueue();
+    this.state = 'codec';
+    this.pending = null;
+  }
+
+  push(chunk) {
+    this.q.push(chunk);
+    for (;;) {
+      if (this.state === 'codec') {
+        const b = this.q.take(4);
+        if (!b) return;
+        const id = b.readUInt32BE(0);
+        const codec = AUDIO_CODECS[id];
+        if (!codec) {
+          this.state = 'dead';
+          this.h.onDisabled(id === 0 ? 'The phone could not capture audio' : id === 1 ? 'Audio configuration error' : `Unknown audio codec 0x${id.toString(16)}`);
+          return;
+        }
+        this.h.onCodec(codec);
+        this.state = 'header';
+      } else if (this.state === 'header') {
+        const b = this.q.take(12);
+        if (!b) return;
+        const flags = b.readBigUInt64BE(0);
+        this.pending = { config: (flags & (1n << 62n)) !== 0n, pts: flags & ((1n << 61n) - 1n), size: b.readUInt32BE(8) };
+        this.state = 'payload';
+      } else if (this.state === 'payload') {
+        const b = this.q.take(this.pending.size);
+        if (!b) return;
+        const { config, pts } = this.pending;
+        this.pending = null;
+        this.state = 'header';
+        this.h.onPacket({ config, pts, data: Buffer.from(b) });
       } else {
         return;
       }

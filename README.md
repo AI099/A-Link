@@ -6,7 +6,8 @@ Run your phone or tablet in its own window on your computer, over Wi-Fi, and use
 
 ## What it does
 
-- Shows your Android phone's screen live in a resizable window (one window per device).
+- Shows your Android phone's screen live in a resizable window (one window per device), at up to the phone's own refresh rate (e.g. 120 Hz).
+- Plays the phone's sound on your computer (Android 11+). While mirroring, the sound comes out of the PC instead of the phone, like Bluetooth headphones. A mute button is in the toolbar.
 - Click to tap, drag to swipe, scroll wheel to scroll, type with your keyboard.
 - Right-click = Back, middle-click = Home, mouse side buttons = Back / Recent apps.
 - Clipboard sync: copy on the phone and paste on the PC; press Ctrl+V in the phone window to paste your PC clipboard.
@@ -56,8 +57,9 @@ test/           protocol tests (npm run check)
 ## Roadmap
 
 - [x] Android over Wi-Fi: video, touch, keyboard, clipboard, QR pairing
+- [x] Phone audio on the PC
+- [ ] Option to keep sound playing on the phone too (Android 13+)
 - [ ] Several devices at once with automatic reconnect, saved devices
-- [ ] Phone audio on the PC
 - [ ] Drag and drop files to install APKs or copy files to the phone
 - [ ] Installer builds for Windows, macOS and Linux
 - [ ] iPhone / iPad: view-only via AirPlay (Apple does not allow remote control)

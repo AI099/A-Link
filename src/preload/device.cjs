@@ -12,6 +12,9 @@ contextBridge.exposeInMainWorld('alink', {
   onSession: on('dev:session'),
   onPacket: on('dev:packet'),
   onClipboard: on('dev:clipboard'),
+  onAudioCodec: on('dev:audio-codec'),
+  onAudio: on('dev:audio'),
+  onAudioDisabled: on('dev:audio-disabled'),
   onClosed: on('dev:closed'),
   /** @param {Uint8Array} bytes one serialized scrcpy control message */
   sendControl: (bytes) => ipcRenderer.send('dev:control', bytes),

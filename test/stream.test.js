@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { DeviceMessageParser, VideoStreamParser } from '../src/main/stream.js';
-import { parseDevices, parseMdns } from '../src/main/adb.js';
+import { AudioStreamParser, DeviceMessageParser, VideoStreamParser } from '../src/main/stream.js';
+import { dedupeDevices, parseDevices, parseMdns } from '../src/main/adb.js';
 
 function collect() {
   const events = [];
@@ -101,4 +101,34 @@ test('adb mdns services parsing', () => {
     { name: 'adb-28131FDH2000ZJ-abc123', type: 'connect', address: '192.168.1.40:41235' },
     { name: 'a-link-1a2b3c', type: 'pairing', address: '192.168.1.40:37001' },
   ]);
+});
+
+test('audio stream: codec, config and media packets, byte by byte', () => {
+  const got = [];
+  const p = new AudioStreamParser({
+    onCodec: (c) => got.push(['codec', c]),
+    onPacket: (x) => got.push(['packet', x.config, x.pts, [...x.data]]),
+    onDisabled: (r) => got.push(['disabled', r]),
+  });
+  const codec = Buffer.alloc(4); codec.writeUInt32BE(0x6f707573);
+  const h1 = Buffer.alloc(12); h1.writeBigUInt64BE(1n << 62n, 0); h1.writeUInt32BE(2, 8);
+  const h2 = Buffer.alloc(12); h2.writeBigUInt64BE(20000n, 0); h2.writeUInt32BE(3, 8);
+  for (const b of Buffer.concat([codec, h1, Buffer.from([1, 2]), h2, Buffer.from([3, 4, 5])])) p.push(Buffer.from([b]));
+  assert.deepEqual(got, [['codec', 'opus'], ['packet', true, 0n, [1, 2]], ['packet', false, 20000n, [3, 4, 5]]]);
+});
+
+test('audio stream disabled by the phone', () => {
+  const got = [];
+  new AudioStreamParser({ onCodec: () => got.push('codec'), onPacket: () => {}, onDisabled: (r) => got.push(r) }).push(Buffer.alloc(4));
+  assert.deepEqual(got, ['The phone could not capture audio']);
+});
+
+test('the same phone over IP and over its network name is listed once', () => {
+  const list = [
+    { serial: 'adb-R5CY914DJKE-52UKek._adb-tls-connect._tcp', state: 'device', wireless: true, hw: 'R5CY914DJKE' },
+    { serial: '10.0.0.139:45341', state: 'device', wireless: true, hw: 'R5CY914DJKE' },
+    { serial: 'OTHER', state: 'device', wireless: false, hw: 'OTHER' },
+  ];
+  assert.deepEqual(dedupeDevices(list).map((d) => d.serial), ['adb-R5CY914DJKE-52UKek._adb-tls-connect._tcp', 'OTHER']);
+  assert.deepEqual(dedupeDevices(list, new Set(['10.0.0.139:45341'])).map((d) => d.serial), ['10.0.0.139:45341', 'OTHER']);
 });

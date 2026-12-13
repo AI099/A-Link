@@ -113,6 +113,11 @@ body {
   stroke-linejoin: round;
 }
 #toolbar button:hover svg { stroke: var(--icon-hover); }
+#toolbar button:disabled { opacity: 0.35; cursor: default; }
+#toolbar button:disabled:hover { background: transparent; }
+button[data-action="mute"] .cross { display: none; }
+button[data-action="mute"][aria-pressed="true"] .cross { display: inline; }
+button[data-action="mute"][aria-pressed="true"] .waves { display: none; }
 #toolbar button[data-action="back"] svg,
 #toolbar button[data-action="home"] svg { fill: none; }
 

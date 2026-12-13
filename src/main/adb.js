@@ -99,8 +99,41 @@ export function parseDevices(output) {
     });
 }
 
-export async function listDevices() {
-  return parseDevices(await adb(['devices', '-l']));
+// adb can hold the same phone twice over Wi-Fi: once by IP:port (from "adb connect") and once
+// by its network name (adb's own auto-connect). Both name the same hardware serial number.
+const hardwareSerials = new Map(); // adb serial -> ro.serialno
+
+async function hardwareSerial(d) {
+  const fromName = /^adb-([^-]+)-/.exec(d.serial)?.[1];
+  if (fromName) return fromName;
+  if (!hardwareSerials.has(d.serial)) {
+    const sn = (await adb(['shell', 'getprop', 'ro.serialno'], { serial: d.serial, timeout: 5000 }).catch(() => '')).trim();
+    if (!sn) return d.serial; // don't cache failures
+    hardwareSerials.set(d.serial, sn);
+  }
+  return hardwareSerials.get(d.serial);
+}
+
+/** Keep one entry per physical phone, preferring `preferred` serials (e.g. ones already mirroring). */
+export function dedupeDevices(devices, preferred = new Set()) {
+  const byHw = new Map();
+  for (const d of devices) {
+    const prev = byHw.get(d.hw);
+    const better = !prev
+      || (preferred.has(d.serial) && !preferred.has(prev.serial))
+      || (prev.state !== 'device' && d.state === 'device')
+      || (prev.wireless && !d.wireless); // USB beats Wi-Fi when both are plugged in
+    if (better) byHw.set(d.hw, d);
+  }
+  return devices.filter((d) => byHw.get(d.hw) === d);
+}
+
+export async function listDevices(preferred) {
+  const devices = parseDevices(await adb(['devices', '-l']));
+  await Promise.all(devices.map(async (d) => {
+    d.hw = d.state === 'device' ? await hardwareSerial(d) : d.serial;
+  }));
+  return dedupeDevices(devices, preferred);
 }
 
 /**
