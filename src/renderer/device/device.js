@@ -93,6 +93,46 @@ alink.onClosed((message) => {
   showStatus(message ? `${headline}\n\n${message}${hint}` : 'The phone disconnected.', { error: true });
 });
 
+// ---------- stats (Ctrl+Alt+S) ----------
+
+const statsEl = document.getElementById('stats');
+let statsPrev = null;
+let packetsIn = 0;
+let lastPacketAt = 0;
+let worstGapMs = 0;
+alink.onPacket(() => {
+  const now = performance.now();
+  if (lastPacketAt) worstGapMs = Math.max(worstGapMs, now - lastPacketAt);
+  lastPacketAt = now;
+  packetsIn++;
+});
+
+setInterval(() => {
+  const s = { ...player.stats, packetsIn, t: performance.now() };
+  if (statsPrev && !statsEl.hidden) {
+    const secs = (s.t - statsPrev.t) / 1000;
+    const rate = (k) => ((s[k] - statsPrev[k]) / secs).toFixed(0);
+    statsEl.textContent = [
+      `${video.width}×${video.height}`,
+      `shown    ${rate('shown')} fps`,
+      `received ${rate('packetsIn')} fps`,
+      `skipped  ${rate('skipped')}/s`,
+      `buffer   ${player.bufferMs.toFixed(0)} ms`,
+      `worst gap ${worstGapMs.toFixed(0)} ms`,
+    ].join('\n');
+  }
+  worstGapMs = 0;
+  statsPrev = s;
+}, 1000);
+
+window.addEventListener('keydown', (e) => {
+  if (e.ctrlKey && e.altKey && e.code === 'KeyS') {
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    statsEl.hidden = !statsEl.hidden;
+  }
+}, { capture: true });
+
 // ---------- "this app blocks screen sharing" notice ----------
 // When most of the picture is black, ask the phone whether protected content is on screen,
 // so you can tell an app that blocks capture from one that's simply dark.

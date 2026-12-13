@@ -81,6 +81,20 @@ body {
 }
 #protected-close:hover { color: #fff; }
 
+#stats {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.72);
+  color: #cfe3ff;
+  font: 12px/1.45 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  white-space: pre;
+  pointer-events: none;
+}
+#stats[hidden] { display: none; }
+
 #overlay {
   position: absolute;
   inset: 0;
