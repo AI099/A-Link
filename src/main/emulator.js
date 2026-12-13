@@ -265,33 +265,41 @@ export class EmulatorManager {
       onProgress('First start: setting up (about a minute, only this once)…');
       const first = await this.#boot(name, SOFTWARE_GPU, false, onProgress);
       await useThreeButtonNavigation(first);
-      writeConfig(cfgPath, { [NAV_FIX_KEY]: 'yes', 'hw.gpu.mode': gpu === SOFTWARE_GPU ? 'auto' : gpu });
+      writeConfig(cfgPath, { [NAV_FIX_KEY]: 'yes', [COLD_BOOT_KEY]: 'yes', 'hw.gpu.mode': gpu === SOFTWARE_GPU ? 'auto' : gpu });
       await adb(['emu', 'kill'], { serial: first, timeout: 20000 }).catch(() => {});
       await waitUntilGone(first);
       return this.start(name, { ownWindow, onProgress });
     }
 
-    const serial = await this.#boot(name, gpu, ownWindow, onProgress).catch(async (err) => {
+    // A cold boot after setup, so the phone starts fresh with its full virtual hardware rather than
+    // resuming a snapshot saved with different hardware (e.g. before A-Link added the touchscreen).
+    const coldBoot = cfg[COLD_BOOT_KEY] === 'yes';
+    if (coldBoot) writeConfig(cfgPath, { [COLD_BOOT_KEY]: 'no' });
+    const serial = await this.#boot(name, gpu, ownWindow, onProgress, coldBoot).catch(async (err) => {
       if (!(err instanceof GraphicsCrashLoop) || gpu === SOFTWARE_GPU) throw err;
       // Still crash-looping with hardware graphics (e.g. a future image samples the screen
       // elsewhere): fall back to software graphics and remember that.
       onProgress('Switching to software graphics (works around a bug in Google’s Android 17 emulator images)…');
       writeConfig(cfgPath, { 'hw.gpu.mode': SOFTWARE_GPU });
-      return this.#boot(name, SOFTWARE_GPU, ownWindow, onProgress);
+      return this.#boot(name, SOFTWARE_GPU, ownWindow, onProgress, true);
     });
     // If someone switched back to gesture navigation in Settings, the crash would return.
     await useThreeButtonNavigation(serial);
     return serial;
   }
 
-  async #boot(name, gpu, ownWindow, onProgress) {
+  async #boot(name, gpu, ownWindow, onProgress, coldBoot = false) {
     const { t } = this.#env();
     const port = await freeEmulatorPort();
     const serial = `emulator-${port}`;
     this.starting.set(name, serial);
     try {
-      const args = ['-avd', name, '-port', String(port), '-gpu', gpu];
-      if (!ownWindow) args.push('-no-window');
+      // '-screen multi-touch' is documented as the default, but emulator 37.3 doesn't apply it: without
+      // it the phone gets no touchscreen at all, so mouse clicks and swipes in its window do nothing.
+      const args = ['-avd', name, '-port', String(port), '-gpu', gpu, '-screen', 'multi-touch'];
+      // Hidden boots are only for setup: don't let them replace the snapshot normal starts resume from.
+      if (!ownWindow) args.push('-no-window', '-no-snapshot-save');
+      if (coldBoot) args.push('-no-snapshot-load');
       // The emulator outlives A-Link's pipes, so give it a log file rather than stdout pipes.
       const logPath = join(tmpdir(), `a-link-emulator-${name}.log`);
       const logFd = openSync(logPath, 'w');
@@ -338,6 +346,7 @@ export class EmulatorManager {
 
 const SOFTWARE_GPU = 'swiftshader_indirect';
 const NAV_FIX_KEY = 'alink.threeButtonNav';
+const COLD_BOOT_KEY = 'alink.coldBootNext';
 
 /** Switch the virtual phone to 3-button navigation (no gesture handle sampling the screen). */
 async function useThreeButtonNavigation(serial) {
