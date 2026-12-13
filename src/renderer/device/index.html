@@ -9,6 +9,11 @@
 <body>
   <main id="stage">
     <canvas id="screen" tabindex="0" aria-label="Phone screen. Click to tap, scroll to scroll, type to type."></canvas>
+    <div id="protected" role="status" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+      <p><strong>This app blocks screen sharing.</strong> Android hides protected content, like streaming video, banking apps and passwords, from any screen capture. It can only be seen on the phone itself. You can still tap and type.</p>
+      <button id="protected-close" type="button" aria-label="Dismiss">×</button>
+    </div>
     <div id="overlay" role="status">
       <div class="spinner" aria-hidden="true"></div>
       <p id="overlay-text">Connecting to your phone…</p>

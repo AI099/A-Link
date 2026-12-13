@@ -157,6 +157,17 @@ export async function mdnsServices() {
   return parseMdns(await adb(['mdns', 'services']));
 }
 
+/**
+ * Is something on the phone's screen hidden from capture right now? Apps can mark windows
+ * "secure" (banking, passwords) and streaming apps play DRM-protected video; Android shows
+ * both as black in any screen recording. Read-only: asks the display compositor.
+ */
+export async function protectedContentShown(serial) {
+  const out = await adb(['shell', 'dumpsys SurfaceFlinger 2>/dev/null | grep -cE "hasProtectedContent=true|isSecure=true"'], { serial, timeout: 5000 })
+    .catch((err) => err.message); // grep -c exits 1 when the count is 0
+  return Number.parseInt(String(out).trim(), 10) > 0;
+}
+
 export async function pair(address, code) {
   const out = await adb(['pair', address, code], { timeout: 30000 });
   if (!/Successfully paired/i.test(out)) throw new Error(out.trim() || 'Pairing failed');

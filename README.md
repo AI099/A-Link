@@ -14,6 +14,10 @@ Run your phone or tablet in its own window on your computer, over Wi-Fi, and use
 - Toolbar: Back, Home, Recents, notifications, rotate, turn the phone's own screen off while mirroring, keep the window on top.
 - Pair over Wi-Fi with a QR code. No app to install on the phone.
 
+## Known limits
+
+- **Some apps show black.** Streaming apps (Netflix, Peacock, Disney+…) play DRM-protected video, and banking or password apps mark their screens as secure. Android hides that content from every screen capture, its own recorder included. A-Link tells you when this is happening; it does not try to get around it.
+
 ## Requirements
 
 - Android 11 or newer (for wireless pairing), with **Wireless debugging** turned on.

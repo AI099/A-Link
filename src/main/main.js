@@ -238,6 +238,10 @@ ipcMain.on('dev:control', (e, bytes) => {
   if (bytes instanceof Uint8Array) sessionFor(e)?.send(Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength));
 });
 ipcMain.handle('dev:pc-clipboard', () => clipboard.readText());
+ipcMain.handle('dev:check-protected', (e) => {
+  const serial = byWebContents.get(e.sender.id);
+  return serial ? adb.protectedContentShown(serial) : false;
+});
 ipcMain.handle('dev:pin', (e, on) => {
   const win = windowFor(e);
   win?.setAlwaysOnTop(Boolean(on), 'floating');

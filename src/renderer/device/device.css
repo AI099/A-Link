@@ -39,6 +39,48 @@ body {
   image-rendering: auto;
 }
 
+#protected {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(24, 27, 34, 0.94);
+  border: 1px solid #343a48;
+  color: #d8dce4;
+  font-size: 12.5px;
+  line-height: 1.45;
+  pointer-events: auto;
+}
+#protected[hidden] { display: none; }
+#protected p { margin: 0; flex: 1; }
+#protected svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  fill: none;
+  stroke: #f5b74f;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#protected-close {
+  flex: none;
+  border: 0;
+  background: transparent;
+  color: #9aa1b0;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+}
+#protected-close:hover { color: #fff; }
+
 #overlay {
   position: absolute;
   inset: 0;

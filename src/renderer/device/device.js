@@ -93,6 +93,45 @@ alink.onClosed((message) => {
   showStatus(message ? `${headline}\n\n${message}${hint}` : 'The phone disconnected.', { error: true });
 });
 
+// ---------- "this app blocks screen sharing" notice ----------
+// When most of the picture is black, ask the phone whether protected content is on screen,
+// so you can tell an app that blocks capture from one that's simply dark.
+
+const protectedNote = document.getElementById('protected');
+const sampler = document.createElement('canvas');
+sampler.width = 24;
+sampler.height = 48;
+const samplerCtx = sampler.getContext('2d', { willReadFrequently: true });
+let protectedDismissed = false;
+let lastProtectedCheck = 0;
+
+function mostlyBlack() {
+  if (!player.framesShown) return false;
+  samplerCtx.drawImage(canvas, 0, 0, sampler.width, sampler.height);
+  const px = samplerCtx.getImageData(0, 0, sampler.width, sampler.height).data;
+  let dark = 0;
+  for (let i = 0; i < px.length; i += 4) if (Math.max(px[i], px[i + 1], px[i + 2]) < 12) dark++;
+  return dark / (px.length / 4) > 0.55;
+}
+
+setInterval(async () => {
+  if (ended) return;
+  if (!mostlyBlack()) {
+    protectedNote.hidden = true;
+    protectedDismissed = false; // show again next time an app blocks capture
+    return;
+  }
+  if (protectedDismissed || Date.now() - lastProtectedCheck < 3000) return;
+  lastProtectedCheck = Date.now();
+  protectedNote.hidden = !(await alink.checkProtected());
+}, 1000);
+
+document.getElementById('protected-close').addEventListener('click', () => {
+  protectedDismissed = true;
+  protectedNote.hidden = true;
+  canvas.focus();
+});
+
 // ---------- mouse → touch ----------
 
 function positionOf(e) {
