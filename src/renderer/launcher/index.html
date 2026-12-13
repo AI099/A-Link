@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:">
+  <title>A-Link</title>
+  <link rel="stylesheet" href="launcher.css">
+</head>
+<body>
+  <header>
+    <h1>A-Link</h1>
+    <p class="tagline">Your phone, in a window.</p>
+  </header>
+
+  <section id="adb-missing" class="banner" hidden>
+    <div>
+      <strong>One-time setup:</strong> A-Link needs Google's free Android connection tool (adb, about 10&nbsp;MB).
+    </div>
+    <button id="download-adb" type="button" class="primary">Download it</button>
+  </section>
+
+  <main>
+    <section class="card">
+      <div class="card-head">
+        <h2>Your devices</h2>
+        <button id="refresh" type="button" class="ghost" title="Refresh">Refresh</button>
+      </div>
+      <ul id="devices" class="list" aria-live="polite"></ul>
+      <p id="no-devices" class="empty" hidden>No phone connected yet. Add one on the right.</p>
+      <div id="nearby-wrap" hidden>
+        <h3>Nearby (wireless debugging on, not connected)</h3>
+        <ul id="nearby" class="list"></ul>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Add a phone over Wi-Fi</h2>
+      <ol class="steps">
+        <li>Your phone and this PC must be on the <strong>same Wi-Fi</strong>.</li>
+        <li>On the phone: <em>Settings → About phone</em>, tap <em>Build number</em> 7 times to unlock Developer options.</li>
+        <li>Then <em>Settings → System → Developer options → Wireless debugging</em>: turn it on.</li>
+        <li>Tap <em>Pair device with QR code</em> and scan the code below.</li>
+      </ol>
+
+      <div id="qr-area">
+        <button id="show-qr" type="button" class="primary">Show QR code</button>
+        <figure id="qr-figure" hidden>
+          <img id="qr" alt="QR code for pairing. Scan it from Wireless debugging, Pair device with QR code.">
+          <figcaption id="qr-status">Waiting for your phone to scan…</figcaption>
+        </figure>
+      </div>
+
+      <details>
+        <summary>QR not working? Use a pairing code</summary>
+        <p class="hint">On the phone tap <em>Pair device with pairing code</em>. Enter the IP address &amp; port and the 6-digit code it shows.</p>
+        <form id="pair-form" class="row">
+          <input id="pair-address" placeholder="192.168.1.20:37123" required pattern="[^\s]+:\d+" aria-label="Pairing IP address and port">
+          <input id="pair-code" placeholder="123456" required inputmode="numeric" pattern="\d{6}" maxlength="6" aria-label="Pairing code">
+          <button type="submit" class="primary">Pair</button>
+        </form>
+        <p class="hint">Already paired before? Connect with the <em>IP address &amp; Port</em> shown at the top of the Wireless debugging screen.</p>
+        <form id="connect-form" class="row">
+          <input id="connect-address" placeholder="192.168.1.20:41235" required pattern="[^\s]+:\d+" aria-label="Device IP address and port">
+          <button type="submit">Connect</button>
+        </form>
+      </details>
+      <p id="message" class="message" role="status"></p>
+    </section>
+  </main>
+
+  <footer>
+    Controls in a phone window: click = tap · drag = swipe · scroll wheel = scroll · right-click = Back · middle-click = Home · type to type · Ctrl+V pastes your PC clipboard.
+  </footer>
+
+  <script type="module" src="launcher.js"></script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:">
+  <title>A-Link</title>
+  <link rel="stylesheet" href="device.css">
+</head>
+<body>
+  <main id="stage">
+    <canvas id="screen" tabindex="0" aria-label="Phone screen. Click to tap, scroll to scroll, type to type."></canvas>
+    <div id="overlay" role="status">
+      <div class="spinner" aria-hidden="true"></div>
+      <p id="overlay-text">Connecting to your phone…</p>
+      <button id="reconnect" type="button" hidden>Reconnect</button>
+    </div>
+  </main>
+
+  <nav id="toolbar" aria-label="Phone controls">
+    <div class="group">
+      <button type="button" data-action="back" title="Back (right-click)" aria-label="Back">
+        <svg viewBox="0 0 24 24"><path d="M16 5 7 12l9 7z"/></svg>
+      </button>
+      <button type="button" data-action="home" title="Home (middle-click)" aria-label="Home">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></svg>
+      </button>
+      <button type="button" data-action="recents" title="Recent apps" aria-label="Recent apps">
+        <svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+      </button>
+    </div>
+    <div class="group">
+      <button type="button" data-action="notifications" title="Open notifications" aria-label="Open notifications">
+        <svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6zm-2 15a2 2 0 0 0 4 0"/></svg>
+      </button>
+      <button type="button" data-action="rotate" title="Rotate" aria-label="Rotate phone">
+        <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>
+      </button>
+      <button type="button" data-action="screen-off" title="Turn the phone's own screen off (keeps mirroring)" aria-label="Turn phone screen off" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M4 4l16 16"/></svg>
+      </button>
+      <button type="button" data-action="pin" title="Keep this window on top" aria-label="Keep on top" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3zM12 14v7"/></svg>
+      </button>
+    </div>
+  </nav>
+
+  <script type="module" src="device.js"></script>
+</body>
+</html>

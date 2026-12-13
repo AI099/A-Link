@@ -1,0 +1,20 @@
+{
+  "name": "a-link",
+  "version": "0.1.0",
+  "description": "Run your phone or tablet in its own window on your computer, over Wi-Fi, and control it with your mouse and keyboard.",
+  "main": "src/main/main.js",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "postinstall": "node scripts/fetch-server.mjs",
+    "fetch-server": "node scripts/fetch-server.mjs",
+    "start": "electron .",
+    "check": "node --check src/main/main.js && node --check src/main/adb.js && node --check src/main/session.js && node --check src/main/stream.js && node --test test/"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0"
+  }
+}

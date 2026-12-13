@@ -1,0 +1,122 @@
+:root {
+  --toolbar-height: 44px; /* must match TOOLBAR_HEIGHT in src/main/main.js */
+  --bg: #000;
+  --bar: #15171c;
+  --icon: #c9ced8;
+  --icon-hover: #ffffff;
+  --accent: #4f8cff;
+  color-scheme: dark;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  overflow: hidden;
+  user-select: none;
+}
+
+body {
+  display: grid;
+  grid-template-rows: 1fr var(--toolbar-height);
+}
+
+#stage {
+  position: relative;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+}
+
+#screen {
+  display: block;
+  outline: none;
+  cursor: default;
+  touch-action: none;
+  image-rendering: auto;
+}
+
+#overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+  color: #d8dce4;
+  background: #0b0c0f;
+  font-size: 14px;
+  line-height: 1.5;
+}
+#overlay[hidden] { display: none; }
+#overlay p { margin: 0; max-width: 34ch; white-space: pre-wrap; }
+#overlay.error .spinner { display: none; }
+#overlay.error p { color: #ffb4b4; }
+
+.spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid #2a2f3a;
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+#reconnect {
+  font: inherit;
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+}
+
+#toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px;
+  background: var(--bar);
+  border-top: 1px solid #23262e;
+}
+
+.group { display: flex; gap: 2px; }
+
+#toolbar button {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+#toolbar button:hover { background: #232733; }
+#toolbar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#toolbar button[aria-pressed="true"] { background: #23345a; }
+#toolbar svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--icon);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#toolbar button:hover svg { stroke: var(--icon-hover); }
+#toolbar button[data-action="back"] svg,
+#toolbar button[data-action="home"] svg { fill: none; }
+
+/* Very narrow windows: hide the secondary group rather than overflow. */
+@media (max-width: 250px) {
+  .group:last-child button:not([data-action="pin"]) { display: none; }
+}
