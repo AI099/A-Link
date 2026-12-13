@@ -131,10 +131,18 @@ $('show-qr').addEventListener('click', async () => {
     $('qr-figure').hidden = false;
     $('show-qr').hidden = true;
     setQrStatus('Waiting for your phone to scan…');
+    clearTimeout(slowTimer);
+    $('qr-slow').hidden = true;
+    slowTimer = setTimeout(() => {
+      $('qr-slow').hidden = false;
+      $('pair-form').closest('details').open = true;
+    }, 25000);
   } catch (err) {
     say(cleanError(err), 'err');
   }
 });
+
+let slowTimer = null;
 
 function setQrStatus(text, kind = '') {
   const s = $('qr-status');
@@ -143,6 +151,8 @@ function setQrStatus(text, kind = '') {
 }
 
 alink.onPairStatus(({ state, message: text }) => {
+  clearTimeout(slowTimer);
+  $('qr-slow').hidden = state !== 'error';
   if (state === 'error') {
     setQrStatus(text, 'err');
     $('show-qr').hidden = false;

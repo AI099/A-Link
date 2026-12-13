@@ -39,14 +39,16 @@
         <li>Your phone and this PC must be on the <strong>same Wi-Fi</strong>.</li>
         <li>On the phone: <em>Settings → About phone</em>, tap <em>Build number</em> 7 times to unlock Developer options.</li>
         <li>Then <em>Settings → System → Developer options → Wireless debugging</em>: turn it on.</li>
-        <li>Tap <em>Pair device with QR code</em> and scan the code below.</li>
+        <li>Tap the words <em>Wireless debugging</em> (not just the switch) to open its page, then tap <em>Pair device with QR code</em>. That opens a special scanner: scan the code below with it.</li>
       </ol>
+      <p class="warning"><strong>Don’t scan with your camera app.</strong> It thinks this is a Wi-Fi network and just opens your Wi-Fi settings.</p>
 
       <div id="qr-area">
         <button id="show-qr" type="button" class="primary">Show QR code</button>
         <figure id="qr-figure" hidden>
           <img id="qr" alt="QR code for pairing. Scan it from Wireless debugging, Pair device with QR code.">
           <figcaption id="qr-status">Waiting for your phone to scan…</figcaption>
+          <p id="qr-slow" class="hint" hidden>Still nothing? Make sure you scanned from <em>Wireless debugging → Pair device with QR code</em>. If it still fails, your network may block phones from being found. Use the pairing code option below instead.</p>
         </figure>
       </div>
 
