@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { androidVersion, pickDeviceProfile, pickSystemImage } from '../src/main/emulator.js';
+import { androidVersion, countDisplayCrashes, pickDeviceProfile, pickSystemImage } from '../src/main/emulator.js';
 
 const list = `
   system-images;android-36.1;google_apis_playstore;x86_64 | 3 | Google Play Intel x86_64 Atom System Image
@@ -34,4 +34,17 @@ test('android version names', () => {
 
 test('device profile: newest Pixel phone', () => {
   assert.equal(pickDeviceProfile('tv_1080p\npixel_7\npixel_9\npixel_9a\npixel_9_pro_fold\npixel_tablet\npixel_8'), 'pixel_9');
+});
+
+test('only display-service crashes count towards the crash loop, not screenshots', () => {
+  const log = [
+    "12-13 14:48:57.189  1350  1350 F DEBUG   : Cmdline: /system/bin/surfaceflinger",
+    "12-13 14:48:57.192  1350  1350 F DEBUG   : Abort message: 'Assertion failed: !rcEnc->featureInfo()->hasReadColorBufferDma'",
+    "12-13 15:27:47.586  3609  3609 F DEBUG   : Cmdline: screencap -p",
+    "12-13 15:27:47.590  3609  3609 F DEBUG   : Abort message: 'Assertion failed: !rcEnc->featureInfo()->hasReadColorBufferDma'",
+    "12-13 14:49:10.319  2125  2125 F DEBUG   : Cmdline: /system/bin/surfaceflinger",
+    "12-13 14:49:10.319  2125  2125 F DEBUG   : Abort message: 'Assertion failed: !rcEnc->featureInfo()->hasReadColorBufferDma'",
+  ].join('\n');
+  assert.equal(countDisplayCrashes(log), 2);
+  assert.equal(countDisplayCrashes(''), 0);
 });

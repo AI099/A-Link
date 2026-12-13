@@ -4,6 +4,12 @@
 // It can also be shown in an A-Link window through the same adb pipeline as a phone, but as of
 // emulator 37.3/37.4 Android 17 images can't capture their own screen (screencap aborts with
 // "hasReadColorBufferDma"), so the emulator's window is the default.
+//
+// The same bug crashes the display service (surfaceflinger) whenever something samples screen
+// colours. On a stock image that is the gesture-navigation handle, constantly, so the phone
+// boot-loops. With 3-button navigation nothing samples the screen and the image runs fine,
+// hardware graphics included. A-Link switches virtual phones to 3-button navigation on their
+// first start (booting once with software graphics to get there) and keeps it that way.
 import { execFile, spawn } from 'node:child_process';
 import { closeSync, existsSync, openSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
@@ -250,15 +256,31 @@ export class EmulatorManager {
     if (running.has(name)) return running.get(name);
 
     const cfgPath = join(homedir(), '.android', 'avd', `${name}.avd`, 'config.ini');
-    const gpu = readConfig(cfgPath)['hw.gpu.mode'] || 'auto';
+    const cfg = readConfig(cfgPath);
+    const gpu = cfg['hw.gpu.mode'] || 'auto';
+
+    if (cfg[NAV_FIX_KEY] !== 'yes') {
+      // First start: boot safely with software graphics, switch to 3-button navigation, then
+      // restart with full graphics. Happens once per virtual phone.
+      onProgress('First start: setting up (about a minute, only this once)…');
+      const first = await this.#boot(name, SOFTWARE_GPU, false, onProgress);
+      await useThreeButtonNavigation(first);
+      writeConfig(cfgPath, { [NAV_FIX_KEY]: 'yes', 'hw.gpu.mode': gpu === SOFTWARE_GPU ? 'auto' : gpu });
+      await adb(['emu', 'kill'], { serial: first, timeout: 20000 }).catch(() => {});
+      await waitUntilGone(first);
+      return this.start(name, { ownWindow, onProgress });
+    }
+
     const serial = await this.#boot(name, gpu, ownWindow, onProgress).catch(async (err) => {
       if (!(err instanceof GraphicsCrashLoop) || gpu === SOFTWARE_GPU) throw err;
-      // Known emulator bug: Android 17 images crash their display service over and over when the
-      // PC's graphics card renders them. Software rendering avoids it; remember that for next time.
+      // Still crash-looping with hardware graphics (e.g. a future image samples the screen
+      // elsewhere): fall back to software graphics and remember that.
       onProgress('Switching to software graphics (works around a bug in Google’s Android 17 emulator images)…');
       writeConfig(cfgPath, { 'hw.gpu.mode': SOFTWARE_GPU });
       return this.#boot(name, SOFTWARE_GPU, ownWindow, onProgress);
     });
+    // If someone switched back to gesture navigation in Settings, the crash would return.
+    await useThreeButtonNavigation(serial);
     return serial;
   }
 
@@ -315,6 +337,13 @@ export class EmulatorManager {
 }
 
 const SOFTWARE_GPU = 'swiftshader_indirect';
+const NAV_FIX_KEY = 'alink.threeButtonNav';
+
+/** Switch the virtual phone to 3-button navigation (no gesture handle sampling the screen). */
+async function useThreeButtonNavigation(serial) {
+  await adb(['shell', 'cmd', 'overlay', 'enable-exclusive', '--category', 'com.android.internal.systemui.navbar.threebutton'], { serial, timeout: 15000 })
+    .catch(() => {});
+}
 
 class GraphicsCrashLoop extends Error {
   constructor() {
@@ -322,10 +351,17 @@ class GraphicsCrashLoop extends Error {
   }
 }
 
-/** How many times the display service (surfaceflinger) has crashed on the known graphics bug. */
+/**
+ * How many times the display service (surfaceflinger) has crashed on the known graphics bug.
+ * Other processes can hit the same assertion harmlessly (e.g. a `screencap`), so only count
+ * crash reports whose command line is surfaceflinger.
+ */
+export function countDisplayCrashes(crashLog) {
+  return (crashLog.match(/Cmdline: \/system\/bin\/surfaceflinger[\s\S]*?Abort message: '[^']*hasReadColorBufferDma/g) || []).length;
+}
+
 async function displayCrashes(serial) {
-  const out = await adb(['logcat', '-d', '-b', 'crash'], { serial, timeout: 8000 }).catch(() => '');
-  return (out.match(/hasReadColorBufferDma/g) || []).length;
+  return countDisplayCrashes(await adb(['logcat', '-d', '-b', 'crash'], { serial, timeout: 8000 }).catch(() => ''));
 }
 
 async function waitUntilGone(serial) {
