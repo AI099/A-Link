@@ -43,6 +43,7 @@ const STATE_TEXT = {
 function renderDevices({ devices, nearby }) {
   const list = $('devices');
   list.replaceChildren();
+  devices = devices.filter((d) => !d.serial.startsWith('emulator-')); // shown under "Virtual phones"
   for (const d of devices) {
     const ready = d.state === 'device';
     const sub = STATE_TEXT[d.state] ?? (ready ? (d.wireless ? 'Wi-Fi' : 'USB cable') : d.state);
@@ -203,11 +204,100 @@ $('connect-form').addEventListener('submit', async (e) => {
   }
 });
 
+// ---------- virtual phones ----------
+
+const avdSteps = new Map(); // avd name -> current start-up step
+
+async function refreshEmulators() {
+  let status;
+  try {
+    status = await alink.emulatorStatus();
+  } catch (err) {
+    status = { available: false, reason: cleanError(err) };
+  }
+  $('emu-unavailable').hidden = status.available;
+  $('emu-unavailable').textContent = status.reason || '';
+  const avds = status.avds || [];
+  const creating = !$('emu-progress').hidden;
+  $('emu-create-wrap').hidden = !status.available || avds.length > 0 || creating;
+
+  $('avds').replaceChildren(...avds.map((a) => {
+    const step = avdSteps.get(a.name);
+    const state = step ? 'starting' : a.state;
+    const actions = el('div', { className: 'actions' });
+    if (state === 'stopped') {
+      actions.append(button('Start', () => startAvd(a.name, true), 'primary'));
+    } else if (state === 'running') {
+      if (a.canShowInALink) actions.append(button('Show in A-Link', () => alink.openMirror(a.serial, a.displayName)));
+      actions.append(
+        button('Stop', async () => {
+          await alink.stopEmulator(a.name);
+          refreshEmulators();
+        }),
+      );
+    }
+    const sub = step || (state === 'running' ? 'Running' : state === 'starting' ? 'Starting…' : 'Off');
+    return el('li', { className: 'device' },
+      el('span', { className: `dot ${state === 'running' ? '' : state === 'starting' ? 'warn' : 'off'}` }),
+      el('div', { className: 'info' },
+        el('div', { className: 'name', textContent: a.displayName }),
+        el('div', { className: `sub ${step ? 'working' : ''}`, textContent: a.android ? `Android ${a.android} · ${sub}` : sub })),
+      actions);
+  }));
+}
+
+async function startAvd(name, ownWindow) {
+  avdSteps.set(name, 'Starting…');
+  refreshEmulators();
+  try {
+    await alink.startEmulator(name, ownWindow);
+    say(ownWindow ? 'Your virtual phone is running in its own window. The "⋯" button on its side panel has the extended controls: location, sensors, battery, camera, fingerprint.' : '', 'ok');
+  } catch (err) {
+    say(cleanError(err), 'err');
+  } finally {
+    avdSteps.delete(name);
+    refreshEmulators();
+  }
+}
+
+alink.onEmulatorProgress(({ name, step, percent }) => {
+  if (name) {
+    if (step) avdSteps.set(name, step);
+    else avdSteps.delete(name); // finished starting
+    refreshEmulators();
+    return;
+  }
+  $('emu-step').textContent = step;
+  if (percent == null) $('emu-bar').removeAttribute('value');
+  else $('emu-bar').value = percent;
+});
+
+$('emu-create').addEventListener('click', async () => {
+  $('emu-create-wrap').hidden = true;
+  $('emu-progress').hidden = false;
+  $('emu-step').textContent = 'Getting ready…';
+  $('emu-bar').removeAttribute('value');
+  try {
+    const { version } = await alink.createEmulator();
+    say(`Your Android ${version} virtual phone is ready. Press Start.`, 'ok');
+  } catch (err) {
+    say(cleanError(err), 'err');
+  } finally {
+    $('emu-progress').hidden = true;
+    refreshEmulators();
+  }
+});
+
 $('refresh').addEventListener('click', refresh);
-alink.onDevicesChanged(refresh);
+alink.onDevicesChanged(() => {
+  refresh();
+  refreshEmulators();
+});
 
 (async () => {
   if (await checkAdb()) refresh();
+  refreshEmulators();
+  setInterval(refreshEmulators, 5000);
   setInterval(async () => {
     if (!$('adb-missing').hidden) return;
     refresh();

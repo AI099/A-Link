@@ -20,6 +20,7 @@
   </section>
 
   <main>
+    <div class="column">
     <section class="card">
       <div class="card-head">
         <h2>Your devices</h2>
@@ -33,7 +34,26 @@
       </div>
     </section>
 
-    <section class="card">
+    <section class="card" id="emulator-card">
+      <div class="card-head">
+        <h2>Virtual phones</h2>
+      </div>
+      <p class="hint">A full Android phone running on this PC (Google's Android Emulator) with the Play Store. It opens in its own window, with extended controls for location, sensors, battery and camera.</p>
+      <p id="emu-unavailable" class="message err" hidden></p>
+      <ul id="avds" class="list"></ul>
+      <div id="emu-create-wrap" hidden>
+        <button id="emu-create" type="button" class="primary">Create a virtual phone with the newest Android</button>
+        <p class="hint">One-time download of about 3&nbsp;GB from Google.</p>
+      </div>
+      <div id="emu-progress" hidden>
+        <p id="emu-step" class="hint"></p>
+        <progress id="emu-bar" max="100"></progress>
+      </div>
+    </section>
+
+    </div>
+
+    <section class="card" id="add-card">
       <h2>Add a phone over Wi-Fi</h2>
       <ol class="steps">
         <li>Your phone and this PC must be on the <strong>same Wi-Fi</strong>.</li>

@@ -9,7 +9,7 @@
     "postinstall": "node scripts/fetch-server.mjs",
     "fetch-server": "node scripts/fetch-server.mjs",
     "start": "electron .",
-    "check": "node --check src/main/main.js && node --check src/main/adb.js && node --check src/main/session.js && node --check src/main/stream.js && node --test test/"
+    "check": "node --check src/main/main.js && node --check src/main/adb.js && node --check src/main/session.js && node --check src/main/stream.js && node --check src/main/emulator.js && node --test test/"
   },
   "dependencies": {
     "qrcode": "^1.5.4"

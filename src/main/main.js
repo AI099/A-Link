@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import QRCode from 'qrcode';
 
 import * as adb from './adb.js';
+import { EmulatorManager } from './emulator.js';
 import { DeviceSession } from './session.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -136,6 +137,43 @@ async function autoConnectAfterPair(pairOutput) {
   throw new Error('Paired, but could not find the phone to connect. Use "Connect by address" with the IP & port shown under Wireless debugging.');
 }
 
+// ---------- virtual phones (Android Emulator) ----------
+
+const emulators = new EmulatorManager(() => adb.getAdbPath() || adb.findAdb(app.getPath('userData')));
+let emulatorBusy = false;
+
+ipcMain.handle('emu:status', () => emulators.status());
+
+ipcMain.handle('emu:create', async () => {
+  if (emulatorBusy) throw new Error('Already setting up a virtual phone.');
+  emulatorBusy = true;
+  try {
+    return await emulators.createLatest((p) => toLauncher('emu:progress', p));
+  } finally {
+    emulatorBusy = false;
+  }
+});
+
+ipcMain.handle('emu:start', async (_e, { name, ownWindow }) => {
+  toLauncher('devices:changed');
+  const serial = await emulators.start(name, {
+    ownWindow,
+    onProgress: (step) => toLauncher('emu:progress', { name, step }),
+  });
+  toLauncher('emu:progress', { name, step: null });
+  // In "own window" mode the emulator shows itself; otherwise show it in an A-Link window.
+  if (!ownWindow) openMirror(serial, name.replace(/_/g, ' '));
+  toLauncher('devices:changed');
+  return serial;
+});
+
+ipcMain.handle('emu:stop', async (_e, name) => {
+  const serial = (await emulators.runningAvds()).get(name);
+  if (serial) mirrors.get(serial)?.win.close();
+  await emulators.stop(name);
+  toLauncher('devices:changed');
+});
+
 // ---------- mirroring windows ----------
 
 ipcMain.handle('mirror:open', (_e, { serial, label }) => {
@@ -199,7 +237,11 @@ function openMirror(serial, label) {
     send('dev:clipboard', text);
   });
   session.on('closed', (err) => {
-    send('dev:closed', err ? err.message : null);
+    let message = err ? err.message : null;
+    if (message?.startsWith('The device could not capture its screen') && serial.startsWith('emulator-')) {
+      message += ' This is a known bug in Google’s Android 17 emulator images. The virtual phone works normally in the emulator’s own window.';
+    }
+    send('dev:closed', message);
     toLauncher('devices:changed');
   });
 

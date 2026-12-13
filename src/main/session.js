@@ -72,6 +72,7 @@ export class DeviceSession extends EventEmitter {
     this.socketName = `scrcpy_${this.scid}`;
     this.closed = false;
     this.serverLog = '';
+    this.packets = 0;
   }
 
   async start() {
@@ -104,6 +105,10 @@ export class DeviceSession extends EventEmitter {
     this.proc = adbSpawn(args, { serial });
     const log = (d) => {
       this.serverLog = (this.serverLog + d.toString()).slice(-8000);
+      // scrcpy retries with safer encoder settings first; this line means it gave up.
+      if (!this.packets && /ERROR: Capture\/encoding error/.test(this.serverLog)) {
+        this.close(new Error('The device could not capture its screen.'));
+      }
     };
     this.proc.stdout.on('data', log);
     this.proc.stderr.on('data', log);
@@ -153,7 +158,10 @@ export class DeviceSession extends EventEmitter {
       onDeviceName: (name) => this.emit('name', name),
       onCodec: (codec) => this.emit('codec', codec),
       onSession: (s) => this.emit('session', s),
-      onPacket: (p) => this.emit('packet', p),
+      onPacket: (p) => {
+        this.packets++;
+        this.emit('packet', p);
+      },
       onError: (err) => this.close(err),
     });
     if (videoLeftover?.length) videoParser.push(videoLeftover);
@@ -179,7 +187,8 @@ export class DeviceSession extends EventEmitter {
 
     for (const s of [video, control]) {
       s.on('error', (err) => this.close(err));
-      s.on('close', () => this.close(null));
+      // The server's explanation (if any) can arrive on adb's output just after the socket closes.
+      s.on('close', () => setTimeout(() => this.close(null), 700));
     }
   }
 
@@ -190,6 +199,9 @@ export class DeviceSession extends EventEmitter {
 
   close(err = null) {
     if (this.closed) return;
+    if (!err && !this.packets && /ERROR: (Capture\/encoding error|MediaCodec error)/.test(this.serverLog)) {
+      err = new Error('The device could not capture its screen.');
+    }
     this.closed = true;
     this.video?.destroy();
     this.audio?.destroy();

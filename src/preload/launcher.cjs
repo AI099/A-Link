@@ -16,6 +16,11 @@ contextBridge.exposeInMainWorld('alink', {
   startQrPairing: () => ipcRenderer.invoke('pair:qr-start'),
   cancelQrPairing: () => ipcRenderer.invoke('pair:qr-cancel'),
   openMirror: (serial, label) => ipcRenderer.invoke('mirror:open', { serial, label }),
+  emulatorStatus: () => ipcRenderer.invoke('emu:status'),
+  createEmulator: () => ipcRenderer.invoke('emu:create'),
+  startEmulator: (name, ownWindow) => ipcRenderer.invoke('emu:start', { name, ownWindow }),
+  stopEmulator: (name) => ipcRenderer.invoke('emu:stop', name),
+  onEmulatorProgress: on('emu:progress'),
   onPairStatus: on('pair:status'),
   onDevicesChanged: on('devices:changed'),
 });
