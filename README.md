@@ -13,7 +13,7 @@ Run your phone or tablet in its own window on your computer, over Wi-Fi, and use
 - Clipboard sync: copy on the phone and paste on the PC; press Ctrl+V in the phone window to paste your PC clipboard.
 - Toolbar: Back, Home, Recents, notifications, rotate, turn the phone's own screen off while mirroring, keep the window on top.
 - Pair over Wi-Fi with a QR code. No app to install on the phone.
-- **Virtual phones:** one click sets up Google's Android Emulator with the newest Android and the Play Store. It runs in the emulator's own window, with its extended controls (GPS location, sensors, battery, camera, fingerprint). "Show in A-Link" mirrors it into an A-Link window too, when the virtual phone can capture its own screen. Google's Android 17 images currently can't. Those images also have a bug that crashes the display whenever the gesture-navigation bar samples the screen, so A-Link sets virtual phones to 3-button navigation on their first start (about a minute, once), after which they run normally with full graphics.
+- **Virtual phones:** one click sets up Google's Android Emulator with the newest Android and the Play Store. It runs in the emulator's own window, with its extended controls (GPS location, sensors, battery, camera, fingerprint). "Show in A-Link" mirrors it into an A-Link window too. Google's avdmanager records Android versions like "37.0" as `target=android-0`. The emulator then sets up graphics for the wrong Android version, and every screen readback (screenshots, the Recents thumbnails saved when you leave an app) crashes Android and restarts it. A-Link writes the real API level into the virtual phone's settings before every start, and also sets 3-button navigation on the first start (about a minute, once).
 
 ## Known limits
 

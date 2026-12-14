@@ -239,7 +239,7 @@ function openMirror(serial, label) {
   session.on('closed', (err) => {
     let message = err ? err.message : null;
     if (message?.startsWith('The device could not capture its screen') && serial.startsWith('emulator-')) {
-      message += ' This is a known bug in Google’s Android 17 emulator images. The virtual phone works normally in the emulator’s own window.';
+      message += ' Stop the virtual phone and start it again from A-Link, which repairs its graphics settings on start. It still works in the emulator’s own window.';
     }
     send('dev:closed', message);
     toLauncher('devices:changed');

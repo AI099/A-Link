@@ -205,6 +205,7 @@ export class EmulatorManager {
     const profile = pickDeviceProfile(devices);
     const name = `A-Link_Android_${version}`;
     await run(t.avdmanager, ['create', 'avd', '-n', name, '-k', image.pkg, '-d', profile, '--force'], { env, input: 'no\n', timeout: 120000 });
+    repairAvdTarget(name);
 
     const cfgPath = join(homedir(), '.android', 'avd', `${name}.avd`, 'config.ini');
     writeConfig(cfgPath, {
@@ -256,6 +257,8 @@ export class EmulatorManager {
     if (running.has(name)) return running.get(name);
 
     const cfgPath = join(homedir(), '.android', 'avd', `${name}.avd`, 'config.ini');
+    // A phone made before this repair resumes a snapshot taken with the wrong graphics setup: cold boot it.
+    if (repairAvdTarget(name)) writeConfig(cfgPath, { [COLD_BOOT_KEY]: 'yes' });
     const cfg = readConfig(cfgPath);
     const gpu = cfg['hw.gpu.mode'] || 'auto';
 
@@ -394,6 +397,34 @@ export function pickDeviceProfile(listOutput) {
     .filter((x) => x.m)
     .sort((a, b) => Number(b.m[1]) - Number(a.m[1]) || (a.m[2] ? 1 : 0) - (b.m[2] ? 1 : 0));
   return pixels[0]?.id || ids.find((id) => id.startsWith('pixel')) || 'pixel';
+}
+
+/**
+ * avdmanager can't parse image names with a minor version ("android-37.0", "android-36.1") and writes
+ * `target=android-0` into the AVD's .ini. The emulator then sets up the graphics driver for the
+ * wrong Android version: every screen readback (screenshots, the Recents thumbnails Android saves
+ * whenever you leave an app) aborts on `hasReadColorBufferDma` and restarts Android. With the real
+ * API level, readback works. Returns the corrected .ini text, or null if nothing needs changing.
+ */
+export function fixAvdTarget(iniText, api) {
+  if (!api) return null;
+  const want = `target=android-${api}`;
+  const m = /^target=.*$/m.exec(iniText);
+  if (m && m[0].trim() === want) return null;
+  return m ? iniText.replace(/^target=.*$/m, want) : `${iniText.replace(/\s*$/, '')}\n${want}\n`;
+}
+
+/** Repair an AVD's target if needed. Returns true if it was changed. */
+function repairAvdTarget(name) {
+  const avd = join(homedir(), '.android', 'avd');
+  const iniPath = join(avd, `${name}.ini`);
+  if (!existsSync(iniPath)) return false;
+  const cfg = readConfig(join(avd, `${name}.avd`, 'config.ini'));
+  const api = Number(/android-(\d+)/.exec(cfg['image.sysdir.1'] || '')?.[1]) || null;
+  const fixed = fixAvdTarget(readFileSync(iniPath, 'utf8'), api);
+  if (fixed === null) return false;
+  writeFileSync(iniPath, fixed);
+  return true;
 }
 
 function readConfig(path) {

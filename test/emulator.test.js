@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { androidVersion, countDisplayCrashes, pickDeviceProfile, pickSystemImage } from '../src/main/emulator.js';
+import { androidVersion, countDisplayCrashes, fixAvdTarget, pickDeviceProfile, pickSystemImage } from '../src/main/emulator.js';
 
 const list = `
   system-images;android-36.1;google_apis_playstore;x86_64 | 3 | Google Play Intel x86_64 Atom System Image
@@ -47,4 +47,12 @@ test('only display-service crashes count towards the crash loop, not screenshots
   ].join('\n');
   assert.equal(countDisplayCrashes(log), 2);
   assert.equal(countDisplayCrashes(''), 0);
+});
+
+test('fixAvdTarget replaces the android-0 avdmanager writes with the real API level', () => {
+  const ini = 'avd.ini.encoding=UTF-8\npath=C:\\avd\\x.avd\ntarget=android-0\n';
+  assert.equal(fixAvdTarget(ini, 37), 'avd.ini.encoding=UTF-8\npath=C:\\avd\\x.avd\ntarget=android-37\n');
+  assert.equal(fixAvdTarget('target=android-37\n', 37), null);
+  assert.equal(fixAvdTarget('path=x\n', 36), 'path=x\ntarget=android-36\n');
+  assert.equal(fixAvdTarget('target=android-0\n', null), null);
 });
